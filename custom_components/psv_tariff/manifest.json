@@ -1,0 +1,14 @@
+{
+  "domain": "psv_tariff",
+  "name": "PSV Tariff",
+  "codeowners": ["@tinito"],
+  "config_flow": true,
+  "dependencies": [],
+  "after_dependencies": ["recorder"],
+  "documentation": "https://github.com/tinito/ha-psv-tariff",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/tinito/ha-psv-tariff/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

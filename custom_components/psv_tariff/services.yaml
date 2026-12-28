@@ -1,0 +1,33 @@
+calculate_bill:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: psv_tariff
+    month:
+      required: true
+      example: "2026-11"
+      selector:
+        text:
+    smc:
+      required: true
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, unit_of_measurement: Smc, mode: box}
+    smc_year:
+      selector:
+        number: {min: 0, max: 1000000, step: 0.001, unit_of_measurement: Smc, mode: box}
+    expected_total:
+      selector:
+        number: {min: 0, max: 100000, step: 0.01, unit_of_measurement: EUR, mode: box}
+set_counters:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: psv_tariff
+    smc_month:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, unit_of_measurement: Smc, mode: box}
+    smc_year:
+      selector:
+        number: {min: 0, max: 1000000, step: 0.001, unit_of_measurement: Smc, mode: box}

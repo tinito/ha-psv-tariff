@@ -1,0 +1,126 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Contratto gas PSV",
+        "description": "Sensore del gas, conversione in metri cubi standard (Smc) e contratto in YAML. Vedi la guida al contratto nella documentazione. {error}",
+        "data": {
+          "gas_sensor": "Sensore del gas",
+          "correction_factor": "Coefficiente C",
+          "kwh_per_smc": "kWh per Smc",
+          "contract": "Contratto",
+          "smc_year": "Smc di quest'anno prima di questo mese"
+        },
+        "data_description": {
+          "gas_sensor": "Un sensore cumulativo del gas consumato, in m³ (contatore) o in kWh (stima dalla caldaia).",
+          "correction_factor": "Coefficiente C indicato in bolletta: Smc per m³ letto al contatore. Si usa per i sensori a volume.",
+          "kwh_per_smc": "Energia di un Smc, per i sensori in kWh. 9,45 è il potere calorifico inferiore del metano.",
+          "contract": "Componenti per Smc e per mese, imposte e valori delle bollette, in YAML.",
+          "smc_year": "Dalle bollette: gli scaglioni delle accise e l'IVA al 10% sui primi 480 Smc seguono gli Smc dell'anno solare. Gli Smc di questo mese si leggono dalle statistiche del sensore del gas."
+        }
+      }
+    },
+    "error": {
+      "invalid_contract": "Il contratto non è valido."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Contratto gas PSV",
+        "description": "Sensore del gas, conversione e contratto. Per correggere gli Smc del mese o dell'anno usa l'azione PSV Tariff: Imposta contatori. {error}",
+        "data": {
+          "gas_sensor": "Sensore del gas",
+          "correction_factor": "Coefficiente C",
+          "kwh_per_smc": "kWh per Smc",
+          "contract": "Contratto"
+        },
+        "data_description": {
+          "gas_sensor": "Un sensore cumulativo del gas consumato, in m³ (contatore) o in kWh (stima dalla caldaia).",
+          "correction_factor": "Coefficiente C indicato in bolletta: Smc per m³ letto al contatore. Si usa per i sensori a volume.",
+          "kwh_per_smc": "Energia di un Smc, per i sensori in kWh. 9,45 è il potere calorifico inferiore del metano.",
+          "contract": "Componenti per Smc e per mese, imposte e valori delle bollette, in YAML."
+        }
+      }
+    },
+    "error": {
+      "invalid_contract": "Il contratto non è valido."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Prezzo attuale"
+      },
+      "month_cost": {
+        "name": "Costo del mese"
+      },
+      "month_gas": {
+        "name": "Gas del mese"
+      },
+      "year_gas": {
+        "name": "Gas dell'anno"
+      },
+      "previous_month_cost": {
+        "name": "Costo del mese scorso"
+      },
+      "psv": {
+        "name": "PSV di oggi"
+      },
+      "psv_month": {
+        "name": "PSV del mese"
+      }
+    }
+  },
+  "exceptions": {
+    "choose_entry": {
+      "message": "Scegli la voce di PSV Tariff (config_entry_id)."
+    }
+  },
+  "services": {
+    "calculate_bill": {
+      "name": "Calcola bolletta",
+      "description": "Bolletta di un mese dai suoi Smc, con il contratto e il PSV del mese, per confrontare il contratto con una fattura.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Contratto",
+          "description": "La voce di PSV Tariff; serve solo se ce n'è più di una."
+        },
+        "month": {
+          "name": "Mese",
+          "description": "Mese della fattura, AAAA-MM."
+        },
+        "smc": {
+          "name": "Smc",
+          "description": "Smc del mese in fattura."
+        },
+        "smc_year": {
+          "name": "Smc dell'anno prima",
+          "description": "Smc dell'anno solare prima di questo mese (scaglioni di accise e IVA)."
+        },
+        "expected_total": {
+          "name": "Totale atteso",
+          "description": "Totale della fattura per il mese, per vedere la differenza."
+        }
+      }
+    },
+    "set_counters": {
+      "name": "Imposta contatori",
+      "description": "Corregge gli Smc di questo mese o dell'anno prima di questo mese, per esempio dal contatore o da una fattura.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Contratto",
+          "description": "La voce di PSV Tariff; serve solo se ce n'è più di una."
+        },
+        "smc_month": {
+          "name": "Smc del mese",
+          "description": "Smc consumati finora in questo mese."
+        },
+        "smc_year": {
+          "name": "Smc dell'anno prima",
+          "description": "Smc dell'anno solare prima di questo mese."
+        }
+      }
+    }
+  }
+}

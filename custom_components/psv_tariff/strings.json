@@ -1,0 +1,126 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PSV gas contract",
+        "description": "Gas sensor, its conversion to standard cubic metres (Smc) and the contract in YAML. See the contract guide in the documentation. {error}",
+        "data": {
+          "gas_sensor": "Gas sensor",
+          "correction_factor": "Correction factor C",
+          "kwh_per_smc": "kWh per Smc",
+          "contract": "Contract",
+          "smc_year": "Smc of this year before this month"
+        },
+        "data_description": {
+          "gas_sensor": "A cumulative sensor of the gas used, in m³ (meter) or in kWh (an estimate from the boiler).",
+          "correction_factor": "Coefficient C printed on the invoice: Smc per m³ read on the meter. Used for volume sensors.",
+          "kwh_per_smc": "Energy of one Smc, used for sensors in kWh. 9.45 is the lower heating value of natural gas.",
+          "contract": "Components per Smc and per month, taxes and invoice values, in YAML.",
+          "smc_year": "From the invoices: the excise brackets and the 10% VAT on the first 480 Smc follow the Smc of the calendar year. The Smc of this month so far are read from the statistics of the gas sensor."
+        }
+      }
+    },
+    "error": {
+      "invalid_contract": "The contract is not valid."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PSV gas contract",
+        "description": "Gas sensor, conversion and contract. To correct the Smc of the month or of the year use the action PSV Tariff: Set counters. {error}",
+        "data": {
+          "gas_sensor": "Gas sensor",
+          "correction_factor": "Correction factor C",
+          "kwh_per_smc": "kWh per Smc",
+          "contract": "Contract"
+        },
+        "data_description": {
+          "gas_sensor": "A cumulative sensor of the gas used, in m³ (meter) or in kWh (an estimate from the boiler).",
+          "correction_factor": "Coefficient C printed on the invoice: Smc per m³ read on the meter. Used for volume sensors.",
+          "kwh_per_smc": "Energy of one Smc, used for sensors in kWh. 9.45 is the lower heating value of natural gas.",
+          "contract": "Components per Smc and per month, taxes and invoice values, in YAML."
+        }
+      }
+    },
+    "error": {
+      "invalid_contract": "The contract is not valid."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Price now"
+      },
+      "month_cost": {
+        "name": "Cost this month"
+      },
+      "month_gas": {
+        "name": "Gas this month"
+      },
+      "year_gas": {
+        "name": "Gas this year"
+      },
+      "previous_month_cost": {
+        "name": "Cost last month"
+      },
+      "psv": {
+        "name": "PSV today"
+      },
+      "psv_month": {
+        "name": "PSV this month"
+      }
+    }
+  },
+  "exceptions": {
+    "choose_entry": {
+      "message": "Choose the PSV Tariff entry (config_entry_id)."
+    }
+  },
+  "services": {
+    "calculate_bill": {
+      "name": "Calculate bill",
+      "description": "Bill of a month from its Smc with the contract and the month's PSV, to check the contract against an invoice.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Contract",
+          "description": "The PSV Tariff entry; needed only with more than one."
+        },
+        "month": {
+          "name": "Month",
+          "description": "Month of the invoice, YYYY-MM."
+        },
+        "smc": {
+          "name": "Smc",
+          "description": "Smc of the month on the invoice."
+        },
+        "smc_year": {
+          "name": "Smc of the year before",
+          "description": "Smc of the calendar year before this month (excise and VAT brackets)."
+        },
+        "expected_total": {
+          "name": "Expected total",
+          "description": "Total of the invoice for the month, to see the difference."
+        }
+      }
+    },
+    "set_counters": {
+      "name": "Set counters",
+      "description": "Correct the Smc of this month so far or of the year before this month, for example from the real meter or an invoice.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Contract",
+          "description": "The PSV Tariff entry; needed only with more than one."
+        },
+        "smc_month": {
+          "name": "Smc this month",
+          "description": "Smc used this month so far."
+        },
+        "smc_year": {
+          "name": "Smc of the year before",
+          "description": "Smc of the calendar year before this month."
+        }
+      }
+    }
+  }
+}

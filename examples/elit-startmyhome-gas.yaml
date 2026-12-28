@@ -1,0 +1,29 @@
+# ELIT, offer GAS_DUAL_STARTMYHOME (domestic gas), 2026.
+# Sale price on the invoice: PREZZO_INDICIZZATO (PINGr, monthly) + SPREAD + ADEGUAM_PCS + QVD + CCR
+# + CPR - discount. PINGr follows the monthly PSV day-ahead: PSV (EUR/MWh) x ~10.875 kWh/Smc
+# reproduces the August-November 2026 invoices within 0.3%. When an invoice arrives, copy its
+# PINGr, ADEGUAM_PCS and network average under `months` and the month becomes exact.
+name: ELIT StartMyHome (gas)
+vars:
+  pingr: "{{ psv * 10.875 / 1000 }}"        # EUR/Smc
+  pcs: "{{ pingr * 0.0218 }}"               # ADEGUAM_PCS, about 2.2% of PINGr
+  spread: 0.09
+  qvd: 0.007946                             # sale fixed component, per Smc
+  ccr: {2026-07: 0.03151, 2026-10: 0.025212}  # ARERA, quarterly
+  discount: -0.0125
+  network: {2026-07: 0.2522, 2026-10: 0.2833, 2026-11: 0.2797}  # network and system charges, average per Smc
+per_smc:
+  sale: "{{ pingr + spread + pcs + qvd + ccr + discount }}"
+  network: "{{ network }}"
+per_month:
+  sale: 5.50
+  network: 3.97
+  advice: 1.50                              # "Consulenza contrattuale"
+excise: national
+regional_surcharge: 0                       # none on these invoices
+vat: domestic
+months:                                     # values printed on the invoices
+  2026-08: {pingr: 0.700638, pcs: 0.016061, network: 0.252222}
+  2026-09: {pingr: 0.859183, pcs: 0.019158, network: 0.252083}
+  2026-10: {pingr: 0.961627, pcs: 0.021036, network: 0.283333}
+  2026-11: {pingr: 0.979113, pcs: 0.021378, network: 0.279721}

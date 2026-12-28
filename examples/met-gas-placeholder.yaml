@@ -1,0 +1,16 @@
+# Template for a supplier still to be described (for example MET Energia): replace the values with
+# the ones of its "Condizioni Tecnico Economiche" and of the first invoice.
+name: MET (gas, to be completed)
+vars:
+  index: "{{ psv * 10.875 / 1000 }}"        # monthly PSV in EUR/Smc
+  spread: 0.0
+  network: 0.28
+per_smc:
+  sale: "{{ index + spread }}"
+  network: "{{ network }}"
+per_month:
+  sale: 0.0
+  network: 3.97
+excise: national
+regional_surcharge: 0
+vat: domestic
