@@ -4,8 +4,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from psv_tariff_pure.contract import (NATIONAL_EXCISE, ContractError, bill, bracket_cost, parse_contract,
-                                      price_now, reduced_share, variables)
+import json
+
+from psv_tariff_pure.contract import (NATIONAL_EXCISE, ContractError, bill, bracket_cost, evaluation_order,
+                                      parse_contract, price_now, reduced_share, variables)
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 ELIT = parse_contract(yaml.safe_load((EXAMPLES / "elit-startmyhome-gas.yaml").read_text()))
@@ -103,3 +105,34 @@ def test_examples_are_valid(render):
         result = bill(contract, render, year=2026, month=12, days_in_month=31, smc=100, smc_year=1000, psv=77,
                       psv_days=31)
         assert result["total"] > 0, path.name
+
+
+def _sorted_keys(data):
+    """The contract as Home Assistant loads it back from its storage: every mapping key-sorted."""
+    return json.loads(json.dumps(data, sort_keys=True))
+
+
+@pytest.mark.parametrize("year_month", [(2026, 12), (2027, 1), (2026, 11)])
+def test_key_sorted_contract_gives_the_same_bill(render, year_month):
+    data = yaml.safe_load((EXAMPLES / "elit-startmyhome-gas.yaml").read_text())
+    stored = parse_contract(_sorted_keys(data))
+    assert list(stored.vars).index("pcs") < list(stored.vars).index("pingr")  # pcs uses pingr
+    year, month = year_month
+    args = dict(year=year, month=month, days_in_month=31, smc=150, smc_year=1684 if year == 2026 else 0, psv=76,
+                psv_days=31)
+    assert bill(stored, render, **args) == bill(ELIT, render, **args)
+
+
+def test_evaluation_order_follows_dependencies():
+    order = evaluation_order({"total": "{{ b + a }}", "b": "{{ a * 2 }}", "a": 1, "other": 3})
+    assert order.index("a") < order.index("b") < order.index("total")
+    assert evaluation_order({"x": 1, "y": 2}) == ["x", "y"]
+    # attribute names and plain words that are not vars are not dependencies
+    assert evaluation_order({"a": "{{ now().a }}", "b": 1}) == ["a", "b"]
+
+
+def test_cycle_between_vars_is_an_error(render):
+    contract = parse_contract({"vars": {"a": "{{ b }}", "b": "{{ a }}"}, "per_smc": {"sale": "{{ a }}"}})
+    with pytest.raises(ContractError, match="depend on each other"):
+        variables(contract, render, year=2027, month=1, days_in_month=31, psv=80, psv_days=1, smc_month=0,
+                  smc_year=0)
