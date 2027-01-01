@@ -22,8 +22,9 @@ regional surcharge and VAT are applied by the integration from the Smc of the ca
 
 Values are numbers or Home Assistant templates. A var can also be a mapping of months to values,
 each in force from its month on (a value that changes every quarter); `months` replaces vars for
-one month only (the values printed on an invoice). Vars are evaluated in order, so a var can use
-the ones before it.
+one month only (the values printed on an invoice). A var can use other vars: they are evaluated
+after the vars they name, whatever their order (Home Assistant stores the contract with its keys
+sorted), and a cycle is an error.
 
 Template variables:
     psv                 monthly average of the PSV day-ahead price so far (EUR/MWh)
@@ -56,6 +57,7 @@ NATIONAL_EXCISE: tuple[tuple[float | None, float], ...] = (
 DOMESTIC_VAT = {"reduced": 0.10, "standard": 0.22, "reduced_smc": 480.0}
 KEYS = {"name", "vars", "per_smc", "per_month", "excise", "regional_surcharge", "vat", "months"}
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+IDENTIFIER = re.compile(r"(?<![\w.])[A-Za-z_]\w*")
 
 Brackets = tuple[tuple[float | None, float], ...]
 
@@ -170,6 +172,38 @@ def month_key(year: int, month: int) -> str:
     return f"{year:04d}-{month:02d}"
 
 
+def _identifiers(value: Any) -> set[str]:
+    """Names a template value uses (attribute names after a dot excluded)."""
+    return set(IDENTIFIER.findall(value)) if isinstance(value, str) else set()
+
+
+def evaluation_order(values: Mapping[str, Any]) -> list[str]:
+    """Var names ordered so that each comes after the vars its template uses.
+
+    Vars that do not depend on each other keep their order. A var naming itself is left to the
+    renderer (it is undefined there); a cycle between vars raises ContractError.
+    """
+    uses = {name: sorted(_identifiers(value) & (values.keys() - {name})) for name, value in values.items()}
+    order: list[str] = []
+    state: dict[str, str] = {}
+
+    def visit(name: str, path: tuple[str, ...]) -> None:
+        if state.get(name) == "done":
+            return
+        if state.get(name) == "visiting":
+            cycle = path[path.index(name):] + (name,)
+            raise ContractError(f"vars depend on each other: {' -> '.join(cycle)}")
+        state[name] = "visiting"
+        for other in uses[name]:
+            visit(other, path + (name,))
+        state[name] = "done"
+        order.append(name)
+
+    for name in values:
+        visit(name, ())
+    return order
+
+
 def variables(contract: Contract, render: Renderer, *, year: int, month: int, days_in_month: int,
               psv: float, psv_days: int, smc_month: float, smc_year: float) -> dict[str, Any]:
     """Template variables of a month, with the contract's vars resolved for it."""
@@ -177,18 +211,20 @@ def variables(contract: Contract, render: Renderer, *, year: int, month: int, da
     result: dict[str, Any] = {"psv": psv, "psv_days": psv_days, "smc_month": smc_month, "smc_year": smc_year,
                               "year": year, "month": month, "days_in_month": days_in_month}
     overrides = contract.months.get(key, {})
-    names = list(contract.vars) + [n for n in overrides if n not in contract.vars]
-    for name in names:
+    values: dict[str, Any] = {}
+    for name in list(contract.vars) + [n for n in overrides if n not in contract.vars]:
         if name in overrides:
             value = overrides[name]
         else:
             value = contract.vars[name]
             if isinstance(value, dict):
-                in_force = [v for start, v in value.items() if start <= key]
+                in_force = [v for start, v in sorted(value.items()) if start <= key]
                 if not in_force:
                     raise ContractError(f"vars.{name} has no value for {key}")
                 value = in_force[-1]
-        result[name] = render(value, result)
+        values[name] = value
+    for name in evaluation_order(values):
+        result[name] = render(values[name], result)
     return result
 
 

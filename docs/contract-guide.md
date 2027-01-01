@@ -8,7 +8,7 @@ for an AI assistant that reads your invoices and writes the contract for you.
 
 ```yaml
 name: My supplier, My offer           # shown as the integration title
-vars:                                 # optional, evaluated in order
+vars:                                 # optional; a var can use other vars
   index: "{{ psv * 10.875 / 1000 }}"  # the monthly PSV (EUR/MWh) in EUR/Smc
   spread: 0.09
   ccr: {2026-07: 0.03151, 2026-10: 0.025212}   # in force from each month on
@@ -35,7 +35,7 @@ use:
 | `smc_month` | Smc of the month so far |
 | `smc_year` | Smc of the calendar year before this month |
 | `year`, `month`, `days_in_month` | the month being priced |
-| the names in `vars` | each var can use the ones before it |
+| the names in `vars` | a var can use the others, in any order (no cycles) |
 
 The bill is:
 
